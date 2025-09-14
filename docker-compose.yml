@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # Backend Spring Boot Application
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:h2:mem:contestdb
+      - SPRING_DATASOURCE_USERNAME=sa
+      - SPRING_DATASOURCE_PASSWORD=password
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/contest-submissions:/tmp/contest-submissions
+    depends_on:
+      - judge-build
+    networks:
+      - contest-network
+
+  # Frontend Next.js Application  
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+    depends_on:
+      - backend
+    networks:
+      - contest-network
+
+  # Build the judge Docker image
+  judge-build:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.judge
+    image: contest-judge:latest
+    command: "echo 'Judge image built successfully'"
+    networks:
+      - contest-network
+
+networks:
+  contest-network:
+    driver: bridge
+
+volumes:
+  contest-submissions:
